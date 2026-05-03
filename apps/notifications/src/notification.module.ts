@@ -10,7 +10,6 @@ import { LoggerModule } from '@app/common';
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: Joi.object({
-        MONGODB_URI: Joi.string().uri().required(),
         HTTP_PORT: Joi.number().default(3003),
         TCP_PORT: Joi.number().default(4003),
       }),

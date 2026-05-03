@@ -10,10 +10,13 @@ http:
     type: json
     data: |-
       {
-        "email": "naratip3@example.com",
+        "email": "naratip5@example.com",
         "password": "P@ssw0rd!",
         "roles": [
-          "Admin"
+          {
+            "id":1,
+            "name": "Admin"
+          }
         ]
       }
   auth: inherit

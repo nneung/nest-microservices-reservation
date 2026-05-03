@@ -51,7 +51,9 @@ services:
     volumes:
       - .:/usr/src/app
 
-  mongo:
-    image: mongo:latest
+  mysql:
+    image: mysql:latest
     ports:
-      - 27017:27017
+      - 3306:3306
+    env_file:
+      - .env

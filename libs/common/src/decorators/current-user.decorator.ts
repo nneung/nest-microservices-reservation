@@ -1,8 +1,8 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { UserDocument } from '@app/common';
+import { User } from '@app/common';
 
-function getCurrentUser(context: ExecutionContext): UserDocument {
-  return context.switchToHttp().getRequest<{ user: UserDocument }>().user;
+function getCurrentUser(context: ExecutionContext): User {
+  return context.switchToHttp().getRequest<{ user: User }>().user;
 }
 
 export const CurrentUser = createParamDecorator(

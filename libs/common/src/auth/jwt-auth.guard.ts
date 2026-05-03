@@ -8,8 +8,8 @@ import {
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import { AUTH_SERVICE } from '../constants/services';
 import { ClientProxy } from '@nestjs/microservices';
-import { UserDto } from '../dto';
 import { Reflector } from '@nestjs/core';
+import { User } from '../models';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -31,24 +31,21 @@ export class JwtAuthGuard implements CanActivate {
     );
 
     return this.authClient
-      .send<UserDto>('authenticate', {
+      .send<User>('authenticate', {
         Authentication: jwt,
       })
       .pipe(
         tap((response) => {
           if (requiredRoles) {
             requiredRoles.forEach((role) => role.toLowerCase());
-            if (
-              !response.roles?.some((role: string) =>
-                requiredRoles.includes(role.toLowerCase()),
-              )
-            ) {
-              console.warn(
-                `User ${response.email} does not have required roles: ${requiredRoles.join(
-                  ', ',
-                )}`,
-              );
-              throw new UnauthorizedException('Insufficient permissions');
+            for (const role of requiredRoles) {
+              if (
+                !response.roles?.map((r) => r.name.toLowerCase()).includes(role)
+              ) {
+                throw new UnauthorizedException(
+                  'User does not have the required role',
+                );
+              }
             }
           }
           const request = context.switchToHttp().getRequest();

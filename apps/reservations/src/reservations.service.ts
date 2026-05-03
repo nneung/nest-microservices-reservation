@@ -2,10 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { UpdateReservationDto } from './dto/update-reservation.dto';
 import { ReservationsRepository } from './reservations.repository';
-import { Types } from 'mongoose';
-import { PAYMENTS_SERVICE, UserDto } from '@app/common';
+import { PAYMENTS_SERVICE, User } from '@app/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { map } from 'rxjs/internal/operators/map';
+import { Reservation } from './models/reservation.entity';
 
 @Injectable()
 export class ReservationsService {
@@ -16,7 +16,7 @@ export class ReservationsService {
 
   create(
     createReservationDto: CreateReservationDto,
-    { _id: userId, email: userEmail }: UserDto,
+    { id: userId, email: userEmail }: User,
   ) {
     return this.paymentsClient
       .send('create_charge', {
@@ -25,12 +25,14 @@ export class ReservationsService {
       })
       .pipe(
         map((res) => {
-          return this.reservationsRepository.create({
+          const reservation = new Reservation({
             ...createReservationDto,
             timestamp: new Date(),
             userId: userId,
             invoiceId: res.id,
           });
+
+          return this.reservationsRepository.create(reservation);
         }),
       );
   }
@@ -39,23 +41,23 @@ export class ReservationsService {
     return this.reservationsRepository.find({});
   }
 
-  findOne(id: string) {
+  findOne(id: number) {
     return this.reservationsRepository.findOneById(id);
   }
 
-  update(_id: string, updateReservationDto: UpdateReservationDto) {
-    return this.reservationsRepository.findOneAndUpdate(
-      { _id: new Types.ObjectId(_id) },
-      {
-        ...updateReservationDto,
-        timestamp: new Date(),
-      },
-    );
+  update(id: number, updateReservationDto: UpdateReservationDto) {
+    const reservation = new Reservation({
+      ...updateReservationDto,
+      timestamp: new Date(),
+      userId: id,
+    });
+
+    return this.reservationsRepository.findOneAndUpdate({ id }, reservation);
   }
 
-  remove(_id: string) {
+  remove(id: number) {
     return this.reservationsRepository.findOneAndDelete({
-      _id: new Types.ObjectId(_id),
+      id,
     });
   }
 }

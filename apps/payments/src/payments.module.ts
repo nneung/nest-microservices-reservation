@@ -11,8 +11,6 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: Joi.object({
-        MONGODB_URI: Joi.string().uri().required(),
-        HTTP_PORT: Joi.number().default(3005),
         TCP_PORT: Joi.number().default(3006),
         STRIPE_SECRET_KEY: Joi.string().required(),
         NOTIFICATIONS_HOST: Joi.string().default('notifications'),

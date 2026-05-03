@@ -2,16 +2,11 @@ import { Module } from '@nestjs/common';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { UsersRepository } from './users.repository';
-import { DatabaseModule } from '@app/common';
-import { UserDocument, UserSchema } from '@app/common';
+import { DatabaseModule, Role } from '@app/common';
+import { User } from '@app/common';
 
 @Module({
-  imports: [
-    DatabaseModule.forFeature([
-      { name: UserDocument.name, schema: UserSchema },
-    ]),
-    DatabaseModule,
-  ],
+  imports: [DatabaseModule, DatabaseModule.forFeature([User, Role])],
   controllers: [UsersController],
   providers: [UsersService, UsersRepository],
   exports: [UsersService],

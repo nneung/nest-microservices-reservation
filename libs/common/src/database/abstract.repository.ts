@@ -1,123 +1,107 @@
-import { Model, Types, UpdateQuery, QueryFilter } from 'mongoose';
-import { AbstractDocument } from './abstract.schema';
+import { AbstractEntity } from './abstract.entity';
 import { Logger, NotFoundException } from '@nestjs/common';
+import {
+  EntityManager,
+  FindOptionsWhere,
+  QueryDeepPartialEntity,
+  Repository,
+} from 'typeorm';
 
-export abstract class AbstractRepository<TDocument extends AbstractDocument> {
+export abstract class AbstractRepository<T extends AbstractEntity<T>> {
   protected readonly logger!: Logger;
-  constructor(protected readonly model: Model<TDocument>) {}
+  constructor(
+    protected readonly entityRepository: Repository<T>,
+    private readonly entityManager: EntityManager,
+  ) {}
 
-  private normalizeFilterQuery(
-    filterQuery: QueryFilter<TDocument>,
-  ): QueryFilter<TDocument> {
-    const normalizedFilter = { ...filterQuery } as QueryFilter<TDocument> & {
-      _id?: unknown;
-    };
-
-    if (
-      typeof normalizedFilter._id === 'string' &&
-      Types.ObjectId.isValid(normalizedFilter._id)
-    ) {
-      normalizedFilter._id = new Types.ObjectId(normalizedFilter._id);
-    }
-
-    return normalizedFilter;
+  async create(entity: T): Promise<T> {
+    const createdEntity = await this.entityRepository.save(entity);
+    return createdEntity;
   }
 
-  async create(document: Omit<TDocument, '_id'>): Promise<TDocument> {
-    const createdDocument = new this.model({
-      ...document,
-      _id: new Types.ObjectId(),
-    });
-    return (await createdDocument.save()).toJSON();
-  }
-
-  async findOne(filterQuery: QueryFilter<TDocument>): Promise<TDocument> {
-    const normalizedFilter = this.normalizeFilterQuery(filterQuery);
-    const document = await this.model.findOne(normalizedFilter).lean(true);
-    if (!document) {
-      this.logger.warn(
-        `Document with filter ${JSON.stringify(normalizedFilter)} not found`,
-      );
+  async findOne(where: FindOptionsWhere<T>): Promise<T> {
+    const entity = await this.entityRepository.findOne({ where });
+    if (!entity) {
+      this.logger.warn(`Entity with filter ${JSON.stringify(where)} not found`);
       throw new NotFoundException(
-        `Document with filter ${JSON.stringify(normalizedFilter)} not found`,
+        `Entity with filter ${JSON.stringify(where)} not found`,
       );
     }
-    return document;
+    return entity;
   }
 
-  async findOneById(_id: string): Promise<TDocument> {
-    const document = await this.model
-      .findOne({ _id: new Types.ObjectId(_id) })
-      .lean(true);
-    if (!document) {
-      this.logger.warn(`Document with id ${_id} not found`);
-      throw new NotFoundException(`Document with id ${_id} not found`);
+  async findOneById(id: number): Promise<T> {
+    const entity = await this.entityRepository.findOne({
+      where: { id } as FindOptionsWhere<T>,
+    });
+    if (!entity) {
+      this.logger.warn(`Entity with id ${id} not found`);
+      throw new NotFoundException(`Entity with id ${id} not found`);
     }
-    return document;
+    return entity;
   }
 
   async findOneAndUpdate(
-    filterQuery: QueryFilter<TDocument>,
-    update: UpdateQuery<TDocument>,
-  ): Promise<TDocument> {
-    const normalizedFilter = this.normalizeFilterQuery(filterQuery);
-    const document = await this.model
-      .findOneAndUpdate(normalizedFilter, update, { new: true })
-      .lean(true);
-    if (!document) {
+    where: FindOptionsWhere<T>,
+    partialEntity: QueryDeepPartialEntity<T>,
+  ): Promise<T> {
+    const updateResult = await this.entityManager.update<T>(
+      this.entityRepository.target,
+      where,
+      partialEntity,
+    );
+    if (updateResult.affected === 0) {
       this.logger.warn(
-        `Document with filter ${JSON.stringify(normalizedFilter)} not found`,
+        `Entity with filter ${JSON.stringify(where)} not found for update`,
       );
       throw new NotFoundException(
-        `Document with filter ${JSON.stringify(normalizedFilter)} not found`,
+        `Entity with filter ${JSON.stringify(where)} not found for update`,
       );
     }
-    return document;
+    return this.findOne(where);
   }
 
-  async find(filterQuery: QueryFilter<TDocument>): Promise<TDocument[]> {
-    const normalizedFilter = this.normalizeFilterQuery(filterQuery);
-    return this.model.find(normalizedFilter).lean<TDocument[]>(true);
+  async find(where: FindOptionsWhere<T>): Promise<T[]> {
+    return this.entityRepository.find({ where });
   }
 
-  async findOneAndDelete(
-    filterQuery: QueryFilter<TDocument>,
-  ): Promise<TDocument> {
-    const normalizedFilter = this.normalizeFilterQuery(filterQuery);
-    const document = await this.model
-      .findOneAndDelete(normalizedFilter)
-      .lean(true);
-    if (!document) {
+  async findOneAndDelete(where: FindOptionsWhere<T>): Promise<T> {
+    const entity = await this.entityRepository.findOne({ where });
+    if (!entity) {
       this.logger.warn(
-        `Document with filter ${JSON.stringify(normalizedFilter)} not found for deletion`,
+        `Entity with filter ${JSON.stringify(where)} not found for deletion`,
       );
       throw new NotFoundException(
-        `Document with filter ${JSON.stringify(normalizedFilter)} not found for deletion`,
+        `Entity with filter ${JSON.stringify(where)} not found for deletion`,
       );
     }
-    return document;
+    await this.entityRepository.remove(entity);
+    return entity;
   }
 
-  async delete(filterQuery: QueryFilter<TDocument>): Promise<void> {
-    const normalizedFilter = this.normalizeFilterQuery(filterQuery);
-    const result = await this.model.deleteOne(normalizedFilter);
-    if (result.deletedCount === 0) {
-      this.logger.warn(
-        `Document with filter ${JSON.stringify(normalizedFilter)} not found for deletion`,
-      );
-      throw new NotFoundException(
-        `Document with filter ${JSON.stringify(normalizedFilter)} not found for deletion`,
-      );
-    }
+  async delete(where: FindOptionsWhere<T>): Promise<void> {
+    return this.entityRepository.delete(where).then((deleteResult) => {
+      if (deleteResult.affected === 0) {
+        this.logger.warn(
+          `Entity with filter ${JSON.stringify(where)} not found for deletion`,
+        );
+        throw new NotFoundException(
+          `Entity with filter ${JSON.stringify(where)} not found for deletion`,
+        );
+      }
+    });
   }
 
-  async deleteById(_id: string): Promise<void> {
-    const result = await this.model.deleteOne({ _id: new Types.ObjectId(_id) });
-    if (result.deletedCount === 0) {
-      this.logger.warn(`Document with id ${_id} not found for deletion`);
-      throw new NotFoundException(
-        `Document with id ${_id} not found for deletion`,
-      );
-    }
+  async deleteById(id: number): Promise<void> {
+    return this.entityRepository
+      .delete({ id } as FindOptionsWhere<T>)
+      .then((deleteResult) => {
+        if (deleteResult.affected === 0) {
+          this.logger.warn(`Entity with id ${id} not found for deletion`);
+          throw new NotFoundException(
+            `Entity with id ${id} not found for deletion`,
+          );
+        }
+      });
   }
 }

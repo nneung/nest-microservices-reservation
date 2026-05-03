@@ -3,10 +3,7 @@ import { ReservationsService } from './reservations.service';
 import { ReservationsController } from './reservations.controller';
 import { DatabaseModule, LoggerModule } from '@app/common';
 import { ReservationsRepository } from './reservations.repository';
-import {
-  ReservationDocument,
-  ReservationSchema,
-} from './models/reservation.schema';
+import { Reservation } from './models/reservation.entity';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { ClientsModule, Transport } from '@nestjs/microservices';
@@ -14,20 +11,25 @@ import { AUTH_SERVICE, PAYMENTS_SERVICE } from '@app/common/constants/services';
 
 @Module({
   imports: [
-    DatabaseModule.forFeature([
-      { name: ReservationDocument.name, schema: ReservationSchema },
-    ]),
+    DatabaseModule,
+    DatabaseModule.forFeature([Reservation]),
     LoggerModule,
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: Joi.object({
-        MONGODB_URI: Joi.string().uri().required(),
         HTTP_PORT: Joi.number().default(3003),
         TCP_PORT: Joi.number().default(3004),
         AUTH_HOST: Joi.string().default('auth'),
         AUTH_PORT: Joi.number().default(3002),
         PAYMENTS_HOST: Joi.string().default('payments'),
         PAYMENTS_PORT: Joi.number().default(3006),
+        MYSQL_HOST: Joi.string().default('mysql'),
+        MYSQL_PORT: Joi.number().default(3306),
+        MYSQL_DATABASE: Joi.string().default('sleepr'),
+        MYSQL_ROOT_PASSWORD: Joi.string().default('123456'),
+        MYSQL_USER: Joi.string().default('sleepr'),
+        MYSQL_PASSWORD: Joi.string().default('123456'),
+        MYSQL_SYNCHRONIZE: Joi.string().default('false'),
       }),
     }),
     ClientsModule.registerAsync([

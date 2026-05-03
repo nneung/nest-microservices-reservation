@@ -8,7 +8,7 @@ http:
   url: "{{hostname_reservation}}/reservations/:id"
   params:
     - name: id
-      value: 69f5c8fb6bfcc067ecf14fc3
+      value: "1"
       type: path
   auth: inherit
 
