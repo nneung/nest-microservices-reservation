@@ -8,10 +8,13 @@ async function bootstrap() {
   const configService = new ConfigService();
   const app = await NestFactory.create(NotificationModule);
   app.connectMicroservice({
-    transport: Transport.TCP,
+    transport: Transport.RMQ,
     options: {
-      host: '0.0.0.0',
-      port: configService.get<number>('TCP_PORT', 3004),
+      urls: [
+        configService.get<string>('RABBITMQ_URL') ?? 'amqp://localhost:5672',
+      ],
+      queue:
+        configService.get<string>('RABBITMQ_QUEUE') ?? 'notifications_queue',
     },
   });
   app.useLogger(app.get(Logger));

@@ -24,12 +24,15 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
       {
         name: NOTIFICATIONS_SERVICE,
         useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
+          transport: Transport.RMQ,
           options: {
-            host:
-              configService.get<string>('NOTIFICATIONS_HOST') ??
-              'notifications',
-            port: configService.get<number>('NOTIFICATIONS_PORT') ?? 4003,
+            urls: [
+              configService.get<string>('RABBITMQ_URL') ??
+                'amqp://localhost:5672',
+            ],
+            queue:
+              configService.get<string>('NOTIFICATIONS_QUEUE') ??
+              'notifications_queue',
           },
         }),
         inject: [ConfigService],

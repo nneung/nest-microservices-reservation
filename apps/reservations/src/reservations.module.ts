@@ -34,10 +34,13 @@ import { AUTH_SERVICE, PAYMENTS_SERVICE } from '@app/common/constants/services';
       {
         name: AUTH_SERVICE,
         useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
+          transport: Transport.RMQ,
           options: {
-            host: configService.get<string>('AUTH_HOST') ?? 'auth',
-            port: configService.get<number>('AUTH_PORT') ?? 3002,
+            urls: [
+              configService.get<string>('RABBITMQ_URL') ??
+                'amqp://localhost:5672',
+            ],
+            queue: configService.get<string>('AUTH_QUEUE') ?? 'auth_queue',
           },
         }),
         inject: [ConfigService],
@@ -45,10 +48,14 @@ import { AUTH_SERVICE, PAYMENTS_SERVICE } from '@app/common/constants/services';
       {
         name: PAYMENTS_SERVICE,
         useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
+          transport: Transport.RMQ,
           options: {
-            host: configService.get<string>('PAYMENTS_HOST') ?? 'payments',
-            port: configService.get<number>('PAYMENTS_PORT') ?? 3006,
+            urls: [
+              configService.get<string>('RABBITMQ_URL') ??
+                'amqp://localhost:5672',
+            ],
+            queue:
+              configService.get<string>('PAYMENTS_QUEUE') ?? 'payments_queue',
           },
         }),
         inject: [ConfigService],
