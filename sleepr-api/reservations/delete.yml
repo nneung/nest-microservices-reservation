@@ -1,0 +1,19 @@
+info:
+  name: delete
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{hostname_reservation}}/reservations/:id"
+  params:
+    - name: id
+      value: 69f5c8fb6bfcc067ecf14fc3
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

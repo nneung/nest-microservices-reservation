@@ -1,0 +1,35 @@
+info:
+  name: create
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{hostname_reservation}}/reservations"
+  body:
+    type: json
+    data: |-
+      {
+        "startDate": "12/20/2022",
+        "endDate": "12/25/2022",
+        "placeId": "12345",
+        "invoiceId": "493",
+        "userId": "1234",
+        "charge": {
+          "amount": 5.05,
+          "card":{
+            "cvc": "142",
+            "exp_month": 12,
+            "exp_year": 2028,
+      //       "number": "4242 4242 4242 4242",
+            "token": "tok_visa"
+          }
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

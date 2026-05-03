@@ -1,0 +1,28 @@
+info:
+  name: update
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{hostname_reservation}}/reservations/:id"
+  params:
+    - name: id
+      value: 69f5c8fb6bfcc067ecf14fc3
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "startDate": "12/20/2022",
+        "endDate": "12/25/2022",
+        "placeId": "12345",
+        "invoiceId": "999"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

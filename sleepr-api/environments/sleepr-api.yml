@@ -1,0 +1,6 @@
+name: sleepr-api
+variables:
+  - name: hostname_auth
+    value: http://localhost:3001
+  - name: hostname_reservation
+    value: http://localhost:3000

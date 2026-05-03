@@ -1,0 +1,6 @@
+packages:
+  - 'apps/*'
+onlyBuildDependencies:
+  - '@nesjs/core'
+  - nestjs-pino
+  - unrs-resolver
