@@ -1,32 +1,27 @@
-FROM node:alpine as Development
+FROM node:alpine AS development
 
 WORKDIR /app
 
-COPY package.json ./
-COPY pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml tsconfig.json nest-cli.json ./
 
-RUN npm i -g pnpm 
+RUN npm i -g pnpm --no-fund --no-audit && npm cache clean --force && pnpm i --frozen-lockfile
 
-RUN pnpm i
-
-COPY . .
+COPY apps/reservations ./apps/reservations
+COPY libs ./libs
 
 RUN pnpm run build
 
-FROM node:alpine as production
+FROM node:alpine AS production
 
 ARG NODE_ENV=production
 ENV NODE_ENV=${NODE_ENV}
 
-WORKDIR /usr/src/app
+WORKDIR /app
 
-COPY package.json ./
-COPY pnpm-lock.yaml ./
+COPY apps/reservations/package.prod.json ./package.json
 
-RUN npm i -g pnpm
+RUN npm install --omit=dev --ignore-scripts && npm cache clean --force
 
-RUN pnpm i --prod
-
-COPY --from=Development /app/dist ./dist
+COPY --from=development /app/dist ./dist
 
 CMD ["node", "dist/apps/reservations/main.js"]

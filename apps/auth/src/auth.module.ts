@@ -3,7 +3,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { UsersModule } from './users/users.module';
 import { DatabaseModule, LoggerModule } from '@app/common';
-import { UserDocument, UserSchema } from './users/models/users.schema';
+import { UserDocument, UserSchema } from '@app/common';
 import { UsersRepository } from './users/users.repository';
 import { JwtModule, JwtModuleOptions } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';

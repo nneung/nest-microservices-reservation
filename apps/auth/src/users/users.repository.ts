@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { AbstractRepository } from '@app/common';
 
 import { Model } from 'mongoose';
-import { UserDocument } from './models/users.schema';
+import { UserDocument } from '@app/common';
 
 @Injectable()
 export class UsersRepository extends AbstractRepository<UserDocument> {
