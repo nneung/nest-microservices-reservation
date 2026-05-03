@@ -22,14 +22,6 @@ export class CreateReservationDto {
   @IsNotEmpty()
   userId!: string;
 
-  @IsString()
-  @IsNotEmpty()
-  placeId!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  invoiceId!: string;
-
   @IsDefined()
   @IsNotEmptyObject()
   @ValidateNested()

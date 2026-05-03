@@ -3,7 +3,7 @@ import { CreateReservationDto } from './dto/create-reservation.dto';
 import { UpdateReservationDto } from './dto/update-reservation.dto';
 import { ReservationsRepository } from './reservations.repository';
 import { Types } from 'mongoose';
-import { PAYMENTS_SERVICE } from '@app/common';
+import { PAYMENTS_SERVICE, UserDto } from '@app/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { map } from 'rxjs/internal/operators/map';
 
@@ -14,15 +14,22 @@ export class ReservationsService {
     @Inject(PAYMENTS_SERVICE) private readonly paymentsClient: ClientProxy,
   ) {}
 
-  create(createReservationDto: CreateReservationDto) {
+  create(
+    createReservationDto: CreateReservationDto,
+    { _id: userId, email: userEmail }: UserDto,
+  ) {
     return this.paymentsClient
-      .send('create_charge', createReservationDto.charge)
+      .send('create_charge', {
+        ...createReservationDto.charge,
+        email: userEmail,
+      })
       .pipe(
-        map(() => {
+        map((res) => {
           return this.reservationsRepository.create({
             ...createReservationDto,
             timestamp: new Date(),
-            userId: createReservationDto.userId,
+            userId: userId,
+            invoiceId: res.id,
           });
         }),
       );

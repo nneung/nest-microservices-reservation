@@ -2,8 +2,9 @@ import { Module } from '@nestjs/common';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import Joi from 'joi';
-import { ConfigModule } from '@nestjs/config';
-import { LoggerModule } from '@app/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { LoggerModule, NOTIFICATIONS_SERVICE } from '@app/common';
+import { ClientsModule, Transport } from '@nestjs/microservices';
 
 @Module({
   imports: [
@@ -14,9 +15,26 @@ import { LoggerModule } from '@app/common';
         HTTP_PORT: Joi.number().default(3005),
         TCP_PORT: Joi.number().default(3006),
         STRIPE_SECRET_KEY: Joi.string().required(),
+        NOTIFICATIONS_HOST: Joi.string().default('notifications'),
+        NOTIFICATIONS_PORT: Joi.number().default(4003),
       }),
     }),
     LoggerModule,
+    ClientsModule.registerAsync([
+      {
+        name: NOTIFICATIONS_SERVICE,
+        useFactory: (configService: ConfigService) => ({
+          transport: Transport.TCP,
+          options: {
+            host:
+              configService.get<string>('NOTIFICATIONS_HOST') ??
+              'notifications',
+            port: configService.get<number>('NOTIFICATIONS_PORT') ?? 4003,
+          },
+        }),
+        inject: [ConfigService],
+      },
+    ]),
   ],
   controllers: [PaymentsController],
   providers: [PaymentsService],

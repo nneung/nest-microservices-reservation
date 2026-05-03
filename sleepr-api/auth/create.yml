@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{hostname_auth}}/users/"
+  url: "{{hostname_auth}}/users"
   body:
     type: json
     data: |-

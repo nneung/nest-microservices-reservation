@@ -11,13 +11,13 @@ async function bootstrap() {
     transport: Transport.TCP,
     options: {
       host: '0.0.0.0',
-      port: configService.get<number>('TCP_PORT'),
+      port: configService.get<number>('TCP_PORT') ?? 4002,
     },
   });
 
   app.useLogger(app.get(Logger));
 
   await app.startAllMicroservices();
-  await app.listen(configService.get<number>('HTTP_PORT') || 3005);
+  await app.listen(configService.get<number>('HTTP_PORT') || 3002);
 }
 void bootstrap();

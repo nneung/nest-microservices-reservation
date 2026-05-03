@@ -21,7 +21,6 @@ http:
             "cvc": "142",
             "exp_month": 12,
             "exp_year": 2028,
-      //       "number": "4242 4242 4242 4242",
             "token": "tok_visa"
           }
         }
