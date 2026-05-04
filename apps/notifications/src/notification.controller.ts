@@ -1,15 +1,20 @@
-import { Controller, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Controller } from '@nestjs/common';
+import { Observable, of } from 'rxjs';
 import { NotificationService } from './notification.service';
-import { MessagePattern, Payload } from '@nestjs/microservices';
-import { NotifyEmailDto } from './dto/notify-email.dto';
+import {
+  Empty,
+  NotificationRequest,
+  NotificationServiceController,
+  NotificationServiceControllerMethods,
+} from '@app/common';
 
 @Controller()
-export class NotificationController {
+@NotificationServiceControllerMethods()
+export class NotificationController implements NotificationServiceController {
   constructor(private readonly notificationService: NotificationService) {}
 
-  @UsePipes(new ValidationPipe())
-  @MessagePattern('send_email')
-  sendEmail(@Payload() data: NotifyEmailDto) {
-    this.notificationService.notifyEmail(data.to);
+  sendNotification(request: NotificationRequest): Observable<Empty> {
+    this.notificationService.notifyEmail(request.to);
+    return of({});
   }
 }

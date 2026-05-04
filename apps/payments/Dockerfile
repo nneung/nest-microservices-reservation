@@ -23,6 +23,7 @@ COPY apps/payments/package.prod.json ./package.json
 
 RUN npm install --omit=dev --ignore-scripts && npm cache clean --force
 
+COPY proto proto
 COPY --from=development /app/dist ./dist
 
 CMD ["node", "dist/apps/payments/main.js"]

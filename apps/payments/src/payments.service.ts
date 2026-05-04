@@ -1,32 +1,45 @@
-import { CreateChargeDto } from '../../../libs/common/src/dto/create-charge.dto';
 import { ConfigService } from '@nestjs/config';
 import { Inject, Injectable } from '@nestjs/common';
 import { Stripe as StripeType } from 'stripe';
 import Stripe from 'stripe';
-import { NOTIFICATIONS_SERVICE } from '@app/common';
-import { ClientProxy } from '@nestjs/microservices';
+import {
+  NOTIFICATION_SERVICE_NAME,
+  NOTIFICATIONS_SERVICE,
+  NotificationServiceClient,
+} from '@app/common';
+import { type ClientGrpc } from '@nestjs/microservices';
 import { PaymentCreateChargeDto } from './dto/payment-create-charge.dto';
+import { OnModuleInit } from '@nestjs/common';
 
 @Injectable()
-export class PaymentsService {
+export class PaymentsService implements OnModuleInit {
   private readonly stripe: StripeType;
+  private notificationService!: NotificationServiceClient;
 
   constructor(
     private readonly configService: ConfigService,
     @Inject(NOTIFICATIONS_SERVICE)
-    private readonly notificationsClient: ClientProxy,
+    private readonly client: ClientGrpc,
   ) {
     this.stripe = new Stripe(
       this.configService.get<string>('STRIPE_SECRET_KEY')!,
     );
   }
+
+  onModuleInit() {
+    this.notificationService =
+      this.client.getService<NotificationServiceClient>(
+        NOTIFICATION_SERVICE_NAME,
+      );
+  }
+
   async createCharge({ card, amount, email }: PaymentCreateChargeDto) {
     const cardParam = card.token
       ? { token: card.token }
       : {
           number: card.number,
-          exp_month: card.exp_month,
-          exp_year: card.exp_year,
+          exp_month: card.expMonth,
+          exp_year: card.expYear,
           cvc: card.cvc,
         };
     const paymentMethod = await this.stripe.paymentMethods.create({
@@ -49,8 +62,9 @@ export class PaymentsService {
       // return_url: 'https://your-website.com/success',
     });
 
-    this.notificationsClient.emit('send_email', {
+    this.notificationService.sendNotification({
       to: email,
+      text: 'Payment Successful',
     });
 
     return paymentIntent;

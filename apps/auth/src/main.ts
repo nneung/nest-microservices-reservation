@@ -5,15 +5,19 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
 import { Transport } from '@nestjs/microservices';
+import { AUTH_PACKAGE_NAME } from '@app/common';
+import { join } from 'path';
+import { cwd } from 'process';
 
 async function bootstrap() {
   const app = await NestFactory.create(AuthModule);
   const configService = app.get(ConfigService);
   app.connectMicroservice({
-    transport: Transport.TCP,
+    transport: Transport.GRPC,
     options: {
-      host: '0.0.0.0',
-      port: configService.get<number>('TCP_PORT') ?? 4000,
+      package: AUTH_PACKAGE_NAME,
+      protoPath: join(cwd(), 'proto/auth.proto'),
+      url: configService.get<string>('AUTH_GRPC_URL') || 'localhost:5000',
     },
   });
 

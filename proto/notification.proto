@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package notification;
+
+service NotificationService {
+  rpc SendNotification(NotificationRequest) returns (Empty) {}
+}
+
+message NotificationRequest {
+  string to = 1;
+  string text = 2;
+}
+
+message Empty {}

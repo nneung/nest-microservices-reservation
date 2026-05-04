@@ -1,15 +1,39 @@
-import { Controller, UsePipes, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
 import { PaymentsService } from './payments.service';
-import { MessagePattern, Payload } from '@nestjs/microservices';
 import { PaymentCreateChargeDto } from './dto/payment-create-charge.dto';
+import {
+  CreateChargeRequest,
+  CreateChargeResponse,
+  PaymentServiceController,
+  PaymentServiceControllerMethods,
+} from '@app/common';
+import { from, map, Observable } from 'rxjs';
 
 @Controller()
-export class PaymentsController {
+@PaymentServiceControllerMethods()
+export class PaymentsController implements PaymentServiceController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
-  @MessagePattern('create_charge')
   @UsePipes(new ValidationPipe({ whitelist: true }))
-  async createCharge(@Payload() createChargeDto: PaymentCreateChargeDto) {
-    return this.paymentsService.createCharge(createChargeDto);
+  createCharge(
+    createChargeDto: CreateChargeRequest,
+  ): Observable<CreateChargeResponse> {
+    if (!createChargeDto.card) {
+      throw new BadRequestException('card is required');
+    }
+
+    const payload: PaymentCreateChargeDto = {
+      ...createChargeDto,
+      card: createChargeDto.card,
+    };
+
+    return from(this.paymentsService.createCharge(payload)).pipe(
+      map((paymentIntent) => ({ id: paymentIntent.id })),
+    );
   }
 }

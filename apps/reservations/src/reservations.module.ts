@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ReservationsService } from './reservations.service';
 import { ReservationsController } from './reservations.controller';
-import { DatabaseModule, LoggerModule } from '@app/common';
+import {
+  AUTH_PACKAGE_NAME,
+  DatabaseModule,
+  LoggerModule,
+  PAYMENT_PACKAGE_NAME,
+} from '@app/common';
 import { ReservationsRepository } from './reservations.repository';
 import {
   ReservationDocument,
@@ -11,6 +16,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { AUTH_SERVICE, PAYMENTS_SERVICE } from '@app/common/constants/services';
+import { join } from 'path';
+import { cwd } from 'process';
 
 @Module({
   imports: [
@@ -34,10 +41,11 @@ import { AUTH_SERVICE, PAYMENTS_SERVICE } from '@app/common/constants/services';
       {
         name: AUTH_SERVICE,
         useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
+          transport: Transport.GRPC,
           options: {
-            host: configService.get<string>('AUTH_HOST') ?? 'auth',
-            port: configService.get<number>('AUTH_PORT') ?? 3002,
+            package: AUTH_PACKAGE_NAME,
+            protoPath: join(cwd(), 'proto/auth.proto'),
+            url: configService.getOrThrow<string>('AUTH_GRPC_URL'),
           },
         }),
         inject: [ConfigService],
@@ -45,10 +53,11 @@ import { AUTH_SERVICE, PAYMENTS_SERVICE } from '@app/common/constants/services';
       {
         name: PAYMENTS_SERVICE,
         useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
+          transport: Transport.GRPC,
           options: {
-            host: configService.get<string>('PAYMENTS_HOST') ?? 'payments',
-            port: configService.get<number>('PAYMENTS_PORT') ?? 3006,
+            package: PAYMENT_PACKAGE_NAME,
+            protoPath: join(cwd(), 'proto/payment.proto'),
+            url: configService.getOrThrow<string>('PAYMENTS_GRPC_URL'),
           },
         }),
         inject: [ConfigService],

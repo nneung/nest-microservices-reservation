@@ -1,25 +1,36 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { UpdateReservationDto } from './dto/update-reservation.dto';
 import { ReservationsRepository } from './reservations.repository';
 import { Types } from 'mongoose';
-import { PAYMENTS_SERVICE, UserDto } from '@app/common';
-import { ClientProxy } from '@nestjs/microservices';
+import {
+  PAYMENT_SERVICE_NAME,
+  PAYMENTS_SERVICE,
+  PaymentServiceClient,
+  UserDto,
+} from '@app/common';
+import { type ClientGrpc } from '@nestjs/microservices';
 import { map } from 'rxjs/internal/operators/map';
 
 @Injectable()
-export class ReservationsService {
+export class ReservationsService implements OnModuleInit {
+  private paymentsService!: PaymentServiceClient;
   constructor(
     private readonly reservationsRepository: ReservationsRepository,
-    @Inject(PAYMENTS_SERVICE) private readonly paymentsClient: ClientProxy,
+    @Inject(PAYMENTS_SERVICE) private readonly client: ClientGrpc,
   ) {}
+
+  onModuleInit() {
+    this.paymentsService =
+      this.client.getService<PaymentServiceClient>(PAYMENT_SERVICE_NAME);
+  }
 
   create(
     createReservationDto: CreateReservationDto,
     { _id: userId, email: userEmail }: UserDto,
   ) {
-    return this.paymentsClient
-      .send('create_charge', {
+    return this.paymentsService
+      .createCharge({
         ...createReservationDto.charge,
         email: userEmail,
       })

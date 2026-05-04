@@ -4,19 +4,27 @@ import {
   ExecutionContext,
   Inject,
   UnauthorizedException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { catchError, map, Observable, of, tap } from 'rxjs';
-import { AUTH_SERVICE } from '../constants/services';
-import { ClientProxy } from '@nestjs/microservices';
-import { UserDto } from '../dto';
+import { type ClientGrpc } from '@nestjs/microservices';
 import { Reflector } from '@nestjs/core';
+import { AUTH_SERVICE_NAME, AuthServiceClient } from '../types';
+import { AUTH_SERVICE } from '../constants/services';
 
 @Injectable()
-export class JwtAuthGuard implements CanActivate {
+export class JwtAuthGuard implements CanActivate, OnModuleInit {
+  private authService!: AuthServiceClient;
+
   constructor(
-    @Inject(AUTH_SERVICE) private readonly authClient: ClientProxy,
+    @Inject(AUTH_SERVICE) private readonly client: ClientGrpc,
     private readonly reflector: Reflector,
   ) {}
+
+  onModuleInit() {
+    this.authService =
+      this.client.getService<AuthServiceClient>(AUTH_SERVICE_NAME);
+  }
 
   canActivate(
     context: ExecutionContext,
@@ -30,21 +38,23 @@ export class JwtAuthGuard implements CanActivate {
       context.getHandler(),
     );
 
-    return this.authClient
-      .send<UserDto>('authenticate', {
-        Authentication: jwt,
+    return this.authService
+      .authenticate({
+        authentication: jwt,
       })
       .pipe(
         tap((response) => {
-          if (requiredRoles) {
-            requiredRoles.forEach((role) => role.toLowerCase());
+          if (requiredRoles?.length) {
+            const normalizedRequiredRoles = requiredRoles.map((role) =>
+              role.toLowerCase(),
+            );
             if (
               !response.roles?.some((role: string) =>
-                requiredRoles.includes(role.toLowerCase()),
+                normalizedRequiredRoles.includes(role.toLowerCase()),
               )
             ) {
               console.warn(
-                `User ${response.email} does not have required roles: ${requiredRoles.join(
+                `User ${response.email} does not have required roles: ${normalizedRequiredRoles.join(
                   ', ',
                 )}`,
               );
@@ -52,7 +62,10 @@ export class JwtAuthGuard implements CanActivate {
             }
           }
           const request = context.switchToHttp().getRequest();
-          request.user = response;
+          request.user = {
+            ...response,
+            _id: response.id,
+          };
         }),
 
         map((response) => !!response),

@@ -3,15 +3,19 @@ import { NestFactory } from '@nestjs/core';
 import { PaymentsModule } from './payments.module';
 import { Transport } from '@nestjs/microservices';
 import { Logger } from 'nestjs-pino';
+import { join } from 'path';
+import { cwd } from 'process';
+import { PAYMENT_PACKAGE_NAME } from '@app/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(PaymentsModule);
   const configService = app.get(ConfigService);
   app.connectMicroservice({
-    transport: Transport.TCP,
+    transport: Transport.GRPC,
     options: {
-      host: '0.0.0.0',
-      port: configService.get<number>('TCP_PORT') ?? 4002,
+      package: PAYMENT_PACKAGE_NAME,
+      protoPath: join(cwd(), 'proto/payment.proto'),
+      url: configService.getOrThrow<string>('PAYMENTS_GRPC_URL'),
     },
   });
 

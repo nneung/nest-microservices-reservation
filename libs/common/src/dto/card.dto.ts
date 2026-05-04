@@ -1,18 +1,19 @@
 import { IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import { CardMessage } from '../types';
 
-export class CardDto {
+export class CardDto implements CardMessage {
   @IsOptional()
   @IsString()
   @IsNotEmpty()
-  cvc?: string;
+  cvc!: string;
 
   @IsOptional()
   @IsNumber()
-  exp_month?: number;
+  expMonth!: number;
 
   @IsOptional()
   @IsNumber()
-  exp_year?: number;
+  expYear!: number;
 
   @IsOptional()
   @IsString()
@@ -21,5 +22,5 @@ export class CardDto {
 
   @IsOptional()
   @IsString()
-  token?: string;
+  token!: string;
 }

@@ -3,8 +3,14 @@ import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import Joi from 'joi';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { LoggerModule, NOTIFICATIONS_SERVICE } from '@app/common';
+import {
+  LoggerModule,
+  NOTIFICATION_PACKAGE_NAME,
+  NOTIFICATIONS_SERVICE,
+} from '@app/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
+import { join } from 'path';
+import { cwd } from 'process';
 
 @Module({
   imports: [
@@ -24,12 +30,11 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
       {
         name: NOTIFICATIONS_SERVICE,
         useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
+          transport: Transport.GRPC,
           options: {
-            host:
-              configService.get<string>('NOTIFICATIONS_HOST') ??
-              'notifications',
-            port: configService.get<number>('NOTIFICATIONS_PORT') ?? 4003,
+            package: NOTIFICATION_PACKAGE_NAME,
+            protoPath: join(cwd(), 'proto/notification.proto'),
+            url: configService.getOrThrow<string>('NOTIFICATIONS_GRPC_URL'),
           },
         }),
         inject: [ConfigService],

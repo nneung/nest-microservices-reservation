@@ -17,8 +17,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         (req: Request) => {
           return (
             (req?.cookies?.Authentication as string | null) ||
+            (req?.['authentication'] as string | null) ||
             (req?.['Authentication'] as string | null) || // ใช้ ['name'] แทน .name เพื่อเลี่ยง TS Property Error
             (req?.headers?.['authentication'] as string | null) || // ปกติ Header จะเป็นตัวพิมพ์เล็กหมด
+            (req?.headers?.['Authentication'] as string | null) || // บางกรณีอาจมีตัวพิมพ์ใหญ่
             null
           );
         },
