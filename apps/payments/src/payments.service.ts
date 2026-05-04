@@ -1,4 +1,3 @@
-import { CreateChargeDto } from '../../../libs/common/src/dto/create-charge.dto';
 import { ConfigService } from '@nestjs/config';
 import { Inject, Injectable } from '@nestjs/common';
 import { Stripe as StripeType } from 'stripe';
@@ -6,6 +5,7 @@ import Stripe from 'stripe';
 import { NOTIFICATIONS_SERVICE } from '@app/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { PaymentCreateChargeDto } from './dto/payment-create-charge.dto';
+import { PaymentIntent } from './payment-intent.entity';
 
 @Injectable()
 export class PaymentsService {
@@ -54,5 +54,16 @@ export class PaymentsService {
     });
 
     return paymentIntent;
+  }
+
+  async getPaymentIntent(): Promise<PaymentIntent[]> {
+    const payment = await this.stripe.paymentIntents.list();
+
+    return payment.data
+      .filter((intent) => Boolean(intent.id))
+      .map((intent) => ({
+        id: intent.id,
+        amount: intent.amount ?? 0,
+      }));
   }
 }

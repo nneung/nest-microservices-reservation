@@ -47,4 +47,8 @@ export class UsersService {
   async getUser(getUserDto: GetUserDto) {
     return this.usersRepository.findOne(getUserDto);
   }
+
+  async getUsers() {
+    return this.usersRepository.find({});
+  }
 }

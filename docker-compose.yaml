@@ -10,7 +10,7 @@ services:
     ports:
       - 3001:3001
     volumes:
-      - .:/usr/src/app
+      - .:/app
 
   auth:
     build:
@@ -23,7 +23,7 @@ services:
     ports:
       - 3000:3000
     volumes:
-      - .:/usr/src/app
+      - .:/app
 
   payments:
     build:
@@ -36,7 +36,7 @@ services:
     ports:
       - 3002:3002
     volumes:
-      - .:/usr/src/app
+      - .:/app
 
   notifications:
     build:
@@ -49,7 +49,20 @@ services:
     ports:
       - 3003:3003
     volumes:
-      - .:/usr/src/app
+      - .:/app
+      
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+      target: development
+    command: pnpm run start:dev gateway
+    env_file:
+      - ./apps/gateway/.env
+    ports:
+      - 3004:3004
+    volumes:
+      - .:/app
 
   mongo:
     image: mongo:latest
