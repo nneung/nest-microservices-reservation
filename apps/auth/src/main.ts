@@ -23,6 +23,9 @@ async function bootstrap() {
       whitelist: true,
     }),
   );
+  app.getHttpAdapter().get('/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
   app.useLogger(app.get(Logger));
 
   await app.startAllMicroservices();

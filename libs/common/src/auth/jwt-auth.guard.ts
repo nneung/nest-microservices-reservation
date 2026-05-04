@@ -23,7 +23,7 @@ export class JwtAuthGuard implements CanActivate {
   ): boolean | Promise<boolean> | Observable<boolean> {
     const jwt = context.switchToHttp().getRequest().cookies?.Authentication;
     if (!jwt) {
-      return false;
+      throw new UnauthorizedException('No authentication token provided');
     }
     const requiredRoles = this.reflector.get<string[]>(
       'roles',

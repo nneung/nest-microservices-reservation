@@ -14,6 +14,9 @@ async function bootstrap() {
       port: configService.get<number>('TCP_PORT', 3004),
     },
   });
+  app.getHttpAdapter().get('/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
   app.useLogger(app.get(Logger));
   await app.startAllMicroservices();
   await app.listen(configService.get<number>('HTTP_PORT', 3003));

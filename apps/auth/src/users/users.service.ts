@@ -1,9 +1,9 @@
 import { GetUserDto } from './dto/get-user.dto';
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
-  UnprocessableEntityException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UsersRepository } from './users.repository';
@@ -32,7 +32,7 @@ export class UsersService {
       }
       throw error;
     }
-    throw new UnprocessableEntityException('Email already in use');
+    throw new BadRequestException('Email already in use');
   }
 
   async validateUser(email: string, password: string) {
