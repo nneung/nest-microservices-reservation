@@ -1,2 +1,6 @@
 node_modules
 dist
+apps/reservations/node_modules
+apps/reservations/dist
+apps/auth/node_modules
+apps/auth/dist

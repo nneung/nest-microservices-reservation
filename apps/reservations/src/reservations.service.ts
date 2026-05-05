@@ -1,22 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { UpdateReservationDto } from './dto/update-reservation.dto';
-import { ReservationsRepository } from './reservations.repository';
-import { Types } from 'mongoose';
-import { PAYMENTS_SERVICE, UserDto } from '@app/common';
+import { PAYMENTS_SERVICE, User } from '@app/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { map } from 'rxjs/internal/operators/map';
+import { PrismaService } from './prisma.service';
 
 @Injectable()
 export class ReservationsService {
   constructor(
-    private readonly reservationsRepository: ReservationsRepository,
+    private readonly prismaService: PrismaService,
     @Inject(PAYMENTS_SERVICE) private readonly paymentsClient: ClientProxy,
   ) {}
 
   create(
     createReservationDto: CreateReservationDto,
-    { _id: userId, email: userEmail }: UserDto,
+    { id: userId, email: userEmail }: User,
   ) {
     return this.paymentsClient
       .send('create_charge', {
@@ -25,37 +24,44 @@ export class ReservationsService {
       })
       .pipe(
         map((res) => {
-          return this.reservationsRepository.create({
-            ...createReservationDto,
-            timestamp: new Date(),
-            userId: userId,
-            invoiceId: res.id,
+          const invoiceId: string = res.id || '';
+          return this.prismaService.reservation.create({
+            data: {
+              startDate: createReservationDto.startDate,
+              endDate: createReservationDto.endDate,
+              timestamp: new Date(),
+              userId: userId,
+              invoiceId: invoiceId,
+            },
           });
         }),
       );
   }
 
   findAll() {
-    return this.reservationsRepository.find({});
+    return this.prismaService.reservation.findMany();
   }
 
-  findOne(id: string) {
-    return this.reservationsRepository.findOneById(id);
+  findOne(id: number) {
+    return this.prismaService.reservation.findUnique({
+      where: { id: id },
+    });
   }
 
-  update(_id: string, updateReservationDto: UpdateReservationDto) {
-    return this.reservationsRepository.findOneAndUpdate(
-      { _id: new Types.ObjectId(_id) },
-      {
-        ...updateReservationDto,
+  update(_id: number, updateReservationDto: UpdateReservationDto) {
+    return this.prismaService.reservation.update({
+      where: { id: _id },
+      data: {
+        startDate: updateReservationDto.startDate,
+        endDate: updateReservationDto.endDate,
         timestamp: new Date(),
       },
-    );
+    });
   }
 
-  remove(_id: string) {
-    return this.reservationsRepository.findOneAndDelete({
-      _id: new Types.ObjectId(_id),
+  remove(_id: number) {
+    return this.prismaService.reservation.delete({
+      where: { id: _id },
     });
   }
 }

@@ -1,7 +1,8 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt } from 'class-validator';
 
 export class GetUserDto {
-  @IsString()
-  @IsNotEmpty()
-  _id!: string;
+  @Type(() => Number)
+  @IsInt()
+  id!: number;
 }

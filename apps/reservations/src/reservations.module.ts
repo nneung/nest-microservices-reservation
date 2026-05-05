@@ -1,33 +1,28 @@
 import { Module } from '@nestjs/common';
 import { ReservationsService } from './reservations.service';
 import { ReservationsController } from './reservations.controller';
-import { DatabaseModule, LoggerModule } from '@app/common';
-import { ReservationsRepository } from './reservations.repository';
-import {
-  ReservationDocument,
-  ReservationSchema,
-} from './models/reservation.schema';
+import { LoggerModule } from '@app/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { AUTH_SERVICE, PAYMENTS_SERVICE } from '@app/common/constants/services';
+import { PrismaService } from './prisma.service';
 
 @Module({
   imports: [
-    DatabaseModule.forFeature([
-      { name: ReservationDocument.name, schema: ReservationSchema },
-    ]),
     LoggerModule,
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: Joi.object({
-        MONGODB_URI: Joi.string().uri().required(),
         HTTP_PORT: Joi.number().default(3003),
         TCP_PORT: Joi.number().default(3004),
         AUTH_HOST: Joi.string().default('auth'),
         AUTH_PORT: Joi.number().default(3002),
         PAYMENTS_HOST: Joi.string().default('payments'),
         PAYMENTS_PORT: Joi.number().default(3006),
+        DATABASE_URL: Joi.string().default(
+          'postgresql://postgres:password@localhost:5444/reservations',
+        ),
       }),
     }),
     ClientsModule.registerAsync([
@@ -56,6 +51,6 @@ import { AUTH_SERVICE, PAYMENTS_SERVICE } from '@app/common/constants/services';
     ]),
   ],
   controllers: [ReservationsController],
-  providers: [ReservationsService, ReservationsRepository],
+  providers: [ReservationsService, PrismaService],
 })
 export class ReservationsModule {}

@@ -8,7 +8,7 @@ import {
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import { AUTH_SERVICE } from '../constants/services';
 import { ClientProxy } from '@nestjs/microservices';
-import { UserDto } from '../dto';
+import { User } from '../interfaces';
 import { Reflector } from '@nestjs/core';
 
 @Injectable()
@@ -31,16 +31,21 @@ export class JwtAuthGuard implements CanActivate {
     );
 
     return this.authClient
-      .send<UserDto>('authenticate', {
+      .send<User>('authenticate', {
         Authentication: jwt,
       })
       .pipe(
         tap((response) => {
           if (requiredRoles) {
-            requiredRoles.forEach((role) => role.toLowerCase());
+            const normalizedRequiredRoles = requiredRoles.map((role) =>
+              role.toLowerCase(),
+            );
+            const responseRoles = (response.roles as any[]).map((ur) => ({
+              name: ur.role.name.toLowerCase(),
+            }));
             if (
-              !response.roles?.some((role: string) =>
-                requiredRoles.includes(role.toLowerCase()),
+              !responseRoles.some((role) =>
+                normalizedRequiredRoles.includes(role.name),
               )
             ) {
               console.warn(

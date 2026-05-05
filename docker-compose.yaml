@@ -4,7 +4,9 @@ services:
       context: .
       dockerfile: apps/reservations/Dockerfile
       target: development
-    command: pnpm run start:dev reservations
+    command: sh -c "cd apps/reservations && npx prisma migrate deploy && npx prisma generate && cd /app && pnpm run start:dev reservations"
+    depends_on:
+      - postgres
     env_file:
       - ./apps/reservations/.env
     ports:
@@ -17,7 +19,9 @@ services:
       context: .
       dockerfile: apps/auth/Dockerfile
       target: development
-    command: pnpm run start:dev auth
+    command: sh -c "cd apps/auth && npx prisma migrate deploy && npx prisma generate && cd /app && pnpm run start:dev auth"
+    depends_on:
+      - postgres
     env_file:
       - ./apps/auth/.env
     ports:
@@ -51,7 +55,10 @@ services:
     volumes:
       - .:/usr/src/app
 
-  mongo:
-    image: mongo:latest
+  postgres:
+    image: postgres:latest
     ports:
-      - 27017:27017
+      - 5444:5432
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password

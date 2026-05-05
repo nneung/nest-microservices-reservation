@@ -1,3 +1,3 @@
 export class TokenPayload {
-  userId!: string;
+  userId!: number;
 }
